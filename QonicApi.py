@@ -146,8 +146,10 @@ class QonicApi:
         errors_json = result.get("errors", []) if isinstance(result, dict) else []
         return [ModificationInputError(**e) for e in errors_json]
 
-    def delete_product(self, project_id: str, model_id: str, guid: str) -> None:
-        self._delete(f"projects/{project_id}/models/{model_id}/products/{guid}")
+    def delete_product(self, project_id: str, model_id: str, guid: str) -> List[ModificationInputError]:
+        result = self._delete(f"projects/{project_id}/models/{model_id}/products/{guid}")
+        errors_json = result.get("errors", []) if isinstance(result, dict) else []
+        return [ModificationInputError(**e) for e in errors_json]
 
     def publish_changes(self, project_id: str, model_id: str, title: Optional[str] = None, description: Optional[str] = None) -> None:
         body = {

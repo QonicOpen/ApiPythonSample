@@ -402,26 +402,31 @@ def handle_delete_product(api: QonicApi, project_id: str):
     fields = ["Guid", "Class", "Name"]
     filters: list[ProductFilter] = [{"property": "Class", "value": "Wall", "operator": "Contains"}]
 
-    # Start a single session for all deletions — end-session signals that all
-    # modifications are complete and triggers server-side processing (unpack).
+    print("Querying walls...")
+    walls = api.query_products(project_id, model_id, fields=fields, filters=filters)
+    print(f"Found {len(walls)} walls")
+    if not walls:
+        print("No walls found")
+        return
+
+    # Keep one session open for all deletions: ending it starts server-side
+    # processing (unpack), and a new session can't start until that is done.
+    print("Starting modification session")
     api.start_session(project_id, model_id)
     try:
-        while True:
-            print("Querying walls...")
-            properties = api.query_products(project_id, model_id, fields=fields, filters=filters)
-            print(f"Found {len(properties)} walls")
-
-            if not properties:
-                print("No walls left to delete")
-                break
-
-            guid = properties[0]["Guid"]
+        for i, wall in enumerate(walls, start=1):
+            guid = wall["Guid"]
             print(f"Deleting wall {guid}")
-            api.delete_product(project_id, model_id, guid)
-            print("Deleted")
+            errors = api.delete_product(project_id, model_id, guid)
+            if errors:
+                for error in errors:
+                    print(error)
+                break
+            print(f"Deleted ({i}/{len(walls)})")
 
-            choice = input("Delete another? (y/n): ").strip().lower()
-            if choice != "y":
+            if i == len(walls):
+                print("No walls left to delete")
+            elif input("Delete another wall? (y/n): ").strip().lower() not in ("y", "yes"):
                 break
     finally:
         print("Closing modification session")
