@@ -410,7 +410,8 @@ def handle_delete_product(api: QonicApi, project_id: str):
         return
 
     # Keep one session open for all deletions: ending it starts server-side
-    # processing (unpack), and a new session can't start until that is done.
+    # processing, and a new session started before that finishes can fail
+    # with a version conflict.
     print("Starting modification session")
     api.start_session(project_id, model_id)
     try:
